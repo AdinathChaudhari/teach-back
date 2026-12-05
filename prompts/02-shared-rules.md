@@ -17,7 +17,9 @@ Project: a study course that teaches the reader their own product, `{{PRODUCT}}`
 5. **Plain words.** Short sentences. No idioms. No hedging words. No em dashes. No "not X but Y". Use headers so the reader can skim back. Tables and small ASCII diagrams are welcome.
 6. **Five self-checks.** End with exactly 5 self-check questions. Hide each answer: `<details><summary>Answer</summary>...</details>`.
 7. **Fresh text.** Write your own words. Do not copy text from any other course or tool.
-8. **Write only your own file.** Do not create or edit any other file. Wait for every background command before you report.
+8. **Full-path cites only in new text.** Never write a bare ":NNN" shorthand cite. Always the full repo-relative path, for example `src/app/store.py:42`.
+9. **No names in cite paths.** Never cite a path that contains a person's name. Describe that source in words instead (for example "the owner's decision notes") and keep the line detail out of the text.
+10. **Write only your own file.** Do not create or edit any other file. Wait for every background command before you report.
 
 ## Report back (final message, under 300 words)
 

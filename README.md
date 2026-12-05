@@ -26,6 +26,7 @@ Social preview: docs/media/hero-glass.jpg (1280x640, git-ignored) made from docs
 | **Write the rules for a page** | [`STYLE-GUIDE.md`](STYLE-GUIDE.md) | Ten rules and a pass/fail checklist, tied to published research |
 | **Build several courses unattended** | [`prompts/workflow-course.js`](prompts/workflow-course.js) | A Claude Code Workflow script that chains every brief, with no gates |
 | **Upgrade older pages to the current layout** | [`scripts/patch_layout.py`](scripts/patch_layout.py) | Index on the left edge, reading column centred, fixed 17px text |
+| **Update a course after the code changed** | [`prompts/08-update-kickoff.md`](prompts/08-update-kickoff.md), [`scripts/reanchor_cites.py`](scripts/reanchor_cites.py) | Moves every citation to its new line and rewrites only what the change touched |
 
 ## Quick start
 
@@ -99,10 +100,44 @@ Each level ends with five self-check questions. A separate `GAPS.md` lists what 
 
 The first course made with this method was built on the author's own code-review tool, and the prompts here are the generalized form of that run.
 
+## Updating a course
+
+Code moves on. A course built on one commit goes stale: lines shift, a function changes, a number is no longer true. You do not have to rebuild it. Updating keeps the wording you already approved and the pages you already read, and only redoes what the change touched. That costs far less than a rebuild.
+
+**Six steps.** Start from [`prompts/08-update-kickoff.md`](prompts/08-update-kickoff.md).
+
+1. **Freeze both commits and run the script.** Archive the old course, freeze the new code the same way as the first time, then run `scripts/reanchor_cites.py`. It sorts every citation into SAME, MOVED, CHANGED, GONE, OUTSIDE or BIND. After Gate 1 it rewrites the MOVED ones by itself, once, before any worker edits the course. It maps lines with a diff, never by searching for text, so a repeated line cannot land in the wrong place.
+2. **Plan.** One strong-model pass reads the diff, the changelog, the script report and the pages. It writes a manifest: each change, every place it lands, voice notes, and a list of claims that are now stale.
+3. **Gate 1: you approve the manifest.**
+4. **Update the ledgers and `GAPS.md`.** Mid-model workers apply the manifest. One verifier opens every changed or new claim in the new code.
+5. **Update the pages.** Workers rewrite the touched sections whole, not line by line, pilot page first.
+6. **Run the checks.** `check_cites`, `check_drift` and `reveal_test` run on everything.
+
+**Gate 2: you read the pilot page.** The pilot is the check on seams, where new text meets old. If it reads disjointed, stop and say so before the other pages are updated.
+
+**What the reader sees.** One quiet meta line on the page saying which commit it now teaches. No change log and no "updated!" banners inside the lesson.
+
+**When to rebuild instead.** If most of the code was rewritten, or the product's story changed (new purpose, new main flow), most of the manifest would be "everything". Run the full method from `00-kickoff.md` instead.
+
+Here is the script on the demo. `kit/demo-v2/` is a later version of the demo source, with the same layout: a few lines inserted near the top and one cited default changed. This is the real output:
+
+```text
+$ python3 scripts/reanchor_cites.py kit/demo/ledger.md --pair kit/demo=kit/demo-v2
+SUMMARY (cites per class)
+  kit/demo/ledger.md: SAME=0  MOVED=10  CHANGED=1  GONE=0  OUTSIDE=0  BIND=0
+  TOTAL: SAME=0  MOVED=10  CHANGED=1  GONE=0  OUTSIDE=0  BIND=0
+CHANGED (1)
+  kit/demo/ledger.md:9  src/snip/store.py:12
+GONE (0)
+BIND (0)
+```
+
+Ten citations only moved, so adding `--write` would renumber them. One cite points at a line that was edited, so a worker re-reads that claim against the new code. The script exits with code 2 while anything is CHANGED, GONE or BIND. `--write` is a once-per-file step, run before anyone edits the course. A CHANGED cite keeps its old number until a worker opens the new code and re-cites it.
+
 ## Requirements
 
 - Claude Code, to run the prompts and agents.
-- Python 3 for `check_cites.py` and `check_drift.py` (standard library only).
+- Python 3 for `check_cites.py`, `check_drift.py` and `reanchor_cites.py` (standard library only).
 - Google Chrome or Chromium for `reveal_test.sh`. Set `CHROME` to its binary; the default is the macOS app path.
 - Git, for the frozen snapshot.
 

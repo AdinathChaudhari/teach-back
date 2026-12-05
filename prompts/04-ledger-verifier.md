@@ -18,6 +18,18 @@ Target file: `{{LEDGER}}`. Edit only that file.
 5. Keep the author's structure and voice. Do not rewrite sections that are correct. Do not add sections.
 6. Run `check_cites.py` again at the end. Wait for every command to finish.
 
+## Delta mode (course updates)
+
+Used after `10-update-ledger-worker.md` has changed a ledger. The brief adds `{{CONTROL}}` (the copy taken before the edit) and `{{NEW_SNAPSHOT_DIR}}` (the code at Y). Steps 1 to 6 above apply only to what changed:
+
+1. Diff `{{LEDGER}}` against `{{CONTROL}}`. The changed and new lines are your scope. Do not re-verify the rest and do not edit it.
+2. Open every changed or new claim at Y, in `{{NEW_SNAPSHOT_DIR}}`, and check the line supports it (number, default, era).
+3. Sweep every negative claim in the whole ledger ("none found", "not measured", "no recorded run", "no head-to-head") and test it against the code at Y, even outside the diff. Fix or report any that is now false.
+4. Check that no edit touched text outside the manifest's locations, and that each new cite is a full path.
+5. Keep everything else. Run `check_cites.py` with the roots at Y at the end.
+
+Report as below, and add: lines in scope, negative claims swept, any edit found outside the manifest.
+
 ## Report (under 300 words)
 
 - Claims checked (count) and claims changed (count).
