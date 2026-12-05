@@ -13,7 +13,7 @@ PAGE     An .html page or a .md ledger. HTML tags are stripped before the scan.
          `:NNN` shorthand after a full `path:NNN` counts as the same file).
 
 A citation looks like `src/app/store.py:42` or `src/app/store.py:42-47`.
-Known extensions: md py toml json sh yaml jsonl.
+Known extensions: md py toml json sh yaml jsonl ts js mjs yml (see citelib.py).
 
 Output lines, then a summary `N citations, M bad`:
     BARE          path has no folder, but resolves to exactly one file; use the full path
@@ -28,8 +28,8 @@ import os
 import re
 import sys
 
-EXT = r"(?:md|py|toml|json|sh|yaml|jsonl)"
-CITE = re.compile(r"([A-Za-z0-9_./-]+\." + EXT + r"):(\d+)(?:-(\d+))?")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from citelib import CITE, SCAN, find_file  # noqa: E402
 
 
 def read_ledger(path):
@@ -37,13 +37,12 @@ def read_ledger(path):
     text = open(path, encoding="utf-8", errors="ignore").read()
     pairs, last = set(), None
     # full path:line pairs, plus shorthand `:NNN` that follows a full pair (same file)
-    pat = re.compile(r"([A-Za-z0-9_./-]+\." + EXT + r"):(\d+)|(?<![\w.])`?:(\d+)")
-    for m in pat.finditer(text):
-        if m.group(1):
-            last = m.group(1)
-            pairs.add((m.group(1), m.group(2)))
+    for m in SCAN.finditer(text):
+        if m.group("path"):
+            last = m.group("path")
+            pairs.add((last, m.group("a")))
         elif last:
-            pairs.add((last, m.group(3)))
+            pairs.add((last, m.group("s")))
     return pairs
 
 
@@ -70,20 +69,11 @@ def main(argv=None):
     bad = 0
     for path, a, b in cites:
         end = int(b or a)
-        found = None
-        for root in roots:
-            p = os.path.join(root, path)
-            if os.path.isfile(p):
-                found = p
-                break
-        if not found and "/" not in path:
-            hits = [os.path.join(d, path) for root in roots
-                    for d, _, fs in os.walk(root) if path in fs]
-            if len(hits) == 1:
-                rel = os.path.relpath(hits[0], roots[0])
-                print(f"BARE (resolves to {rel}) {path}:{a}")
-                bad += 1
-                found = hits[0]
+        found, _, bare = find_file(path, roots)
+        if bare:
+            rel = os.path.relpath(found, roots[0])
+            print(f"BARE (resolves to {rel}) {path}:{a}")
+            bad += 1
         if not found:
             print(f"MISSING  {path}:{a}")
             bad += 1
