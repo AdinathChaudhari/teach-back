@@ -48,7 +48,7 @@ The script cannot see these. Search the whole course for each kind and list ever
 - A new topic goes where the level tests put it: pitch (level 1), whiteboard (2), why-not-X (3), likely interview question (4). If it fits none, leave it out.
 - A new section only when the topic needs its own puzzle. Keep 5 self-checks per level and 4 or 5 pre-taught words per page.
 - Ledger section numbers never change. New sections take suffixes (11b, 11c).
-- Era: describe the rule the course uses today (see rule 3 in `02-shared-rules.md`) and say that the owner decides any change to it. Do not invent a new rule.
+- Era: propose the new era tag for this update. Under rule 3 in `02-shared-rules.md` a tag names the era that set the value, so only changed or new values take the new tag. If the course still uses the older reading ("only the newest era ships now"), say so and let the owner decide whether to switch.
 
 ### 4. Voice notes per page
 
