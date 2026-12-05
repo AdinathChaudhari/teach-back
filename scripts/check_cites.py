@@ -12,7 +12,8 @@ PAGE     An .html page or a .md ledger. HTML tags are stripped before the scan.
          page must also appear in the ledger (basename match is allowed, and a
          `:NNN` shorthand after a full `path:NNN` counts as the same file).
 
-A citation looks like `src/app/store.py:42` or `src/app/store.py:42-47`.
+A citation looks like `src/app/store.py:42` or `src/app/store.py:42-47`; a comma list
+`src/app/store.py:42,50-52` checks each number.
 Known extensions: md py toml json sh yaml jsonl ts js mjs yml (see citelib.py).
 
 Output lines, then a summary `N citations, M bad`:
@@ -29,7 +30,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from citelib import CITE, SCAN, find_file  # noqa: E402
+from citelib import SCAN, find_file, list_items  # noqa: E402
 
 
 def read_ledger(path):
@@ -41,6 +42,8 @@ def read_ledger(path):
         if m.group("path"):
             last = m.group("path")
             pairs.add((last, m.group("a")))
+            for _txt, la, _lb in list_items(m.group("list") or ""):
+                pairs.add((last, la))
         elif last:
             pairs.add((last, m.group("s")))
     return pairs
@@ -65,7 +68,15 @@ def main(argv=None):
         if not os.path.isdir(r):
             print(f"WARNING root not found: {r}", file=sys.stderr)
 
-    cites = sorted(set(CITE.findall(text)))
+    found_cites = set()
+    for m in SCAN.finditer(text):
+        if not m.group("path"):
+            continue
+        found_cites.add((m.group("path"), m.group("a"), m.group("b") or ""))
+        # every number in a comma list (`a.py:12,40-42`) is a citation of the same file
+        for _txt, la, lb in list_items(m.group("list") or ""):
+            found_cites.add((m.group("path"), la, lb or ""))
+    cites = sorted(found_cites)
     bad = 0
     for path, a, b in cites:
         end = int(b or a)

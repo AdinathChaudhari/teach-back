@@ -44,14 +44,17 @@ Exit code: 0 when CHANGED, GONE and BIND are all empty, 2 otherwise, 1 on a usag
 """
 import argparse
 import difflib
+from collections import Counter
 import json
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from citelib import SCAN, find_file  # noqa: E402
+from citelib import SCAN, find_file, list_items  # noqa: E402
 
 CLASSES = ("SAME", "MOVED", "CHANGED", "GONE", "OUTSIDE", "BIND")
+# Matched blocks shorter than this many lines must consist of lines unique in both files.
+SHORT_BLOCK = 3
 
 
 class UsageError(Exception):
@@ -71,11 +74,19 @@ def line_map(old_path, new_path):
     """Map old line number -> new line number (1-based) for lines inside 'equal' blocks."""
     old, new = read_lines(old_path), read_lines(new_path)
     sm = difflib.SequenceMatcher(None, old, new, autojunk=False)
+    old_count, new_count = Counter(ln.strip() for ln in old), Counter(ln.strip() for ln in new)
     mapping = {}
     for tag, i1, i2, j1, _j2 in sm.get_opcodes():
-        if tag == "equal":
-            for k in range(i2 - i1):
-                mapping[i1 + k + 1] = j1 + k + 1
+        if tag != "equal":
+            continue
+        # In a short matched block, a line is trusted only when it is unique in both files:
+        # a lone `try:` or `return None` can pair with the wrong copy of itself far away.
+        short = i2 - i1 < SHORT_BLOCK
+        for k in range(i2 - i1):
+            line = old[i1 + k].strip()
+            if short and (old_count[line] > 1 or new_count[line] > 1):
+                continue
+            mapping[i1 + k + 1] = j1 + k + 1
     return mapping
 
 
@@ -127,13 +138,20 @@ def scan_file(path, anchorer):
     for m in SCAN.finditer(text):
         lineno = text.count("\n", 0, m.start()) + 1
         if m.group("path"):
-            p, a, b = m.group("path"), m.group("a"), m.group("b")
+            p = m.group("path")
             last = p
-            cls, na, nb = anchorer.classify(p, a, b)
-            rec = {"file": path, "line": lineno, "text": m.group(0), "class": cls,
-                   "path": p, "cited": a + ("-" + b if b else "")}
-            if cls == "MOVED":
-                rec["new"] = str(na) + ("-" + str(nb) if b else "")
+            # the head cite, then every number of a comma list, each classified on its own
+            items = [(m.group("a"), m.group("b"), False)]
+            items += [(la, lb, True) for _t, la, lb in list_items(m.group("list") or "")]
+            for a, b, in_list in items:
+                cls, na, nb = anchorer.classify(p, a, b)
+                cited = a + ("-" + b if b else "")
+                rec = {"file": path, "line": lineno, "text": f"{p}:{cited}" + (" (list)" if in_list else ""),
+                       "class": cls, "path": p, "cited": cited}
+                if cls == "MOVED":
+                    rec["new"] = str(na) + ("-" + str(nb) if b else "")
+                records.append(rec)
+            continue
         else:
             s, t = m.group("s"), m.group("t")
             rec = {"file": path, "line": lineno, "text": m.group(0).lstrip("`"),
@@ -148,11 +166,18 @@ def rewrite(text, anchorer):
     def sub(m):
         if not m.group("path"):
             return m.group(0)
-        cls, na, nb = anchorer.classify(m.group("path"), m.group("a"), m.group("b"))
-        if cls != "MOVED":
-            return m.group(0)
-        tail = ("-" + str(nb)) if m.group("b") else ""
-        return m.group("path") + ":" + str(na) + tail
+        p = m.group("path")
+
+        def one(a, b):
+            cls, na, nb = anchorer.classify(p, a, b)
+            if cls != "MOVED":
+                return a + ("-" + b if b else "")
+            return str(na) + ("-" + str(nb) if b else "")
+        out = p + ":" + one(m.group("a"), m.group("b"))
+        for txt, la, lb in list_items(m.group("list") or ""):
+            lead = txt[: len(txt) - len(txt.lstrip())]  # keep ", " or "," exactly as written
+            out += "," + lead + one(la, lb)
+        return out
     return SCAN.sub(sub, text)
 
 
