@@ -311,6 +311,24 @@ class FixTests(unittest.TestCase):
         code, cites, _ = fx.classes(md)
         self.assertEqual([c[1] for c in cites], ["OUTSIDE"])
 
+    def test_check_cites_still_resolves_absolute_cite(self):
+        # check_cites has always accepted a cite to an existing absolute path
+        # (for example a build log outside the snapshot); keep that.
+        import check_cites
+        fx = Fixture(self)
+        target = os.path.join(fx.dir, "log", "notes.md")
+        os.makedirs(os.path.dirname(target))
+        with open(target, "w") as fh:
+            fh.write(OLD)
+        md = fx.course("c.md", f"see {target}:2 and a.py:1/b.py:2\n")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = check_cites.main([md, "--root", fx.dir])
+        self.assertNotIn("MISSING  " + target.lstrip("/"), out.getvalue())
+        self.assertNotIn(f"MISSING  {target}", out.getvalue())
+        paths = [m[0] for m in check_cites.CITE.findall(open(md).read())]
+        self.assertEqual(paths, [target, "a.py", "b.py"])
+
     def test_dotdot_cite_cannot_escape_roots(self):
         fx = Fixture(self)
         fx.code("src/m.py", OLD, SHIFTED)

@@ -42,7 +42,7 @@ It prints counts per class (SAME, MOVED, CHANGED, GONE, OUTSIDE, BIND) and lists
 
 ## Step 2: plan, once
 
-Send `09-update-planner.md` to the strong model. It writes `{{OUT_DIR}}/run-NN/manifest.md`. Save its report verbatim. Audit it: spot-check 5 manifest rows against the code at Y, and confirm every CHANGED and GONE cite in the report has a row or a reason.
+Send `09-update-planner.md` to the strong model. It writes `{{OUT_DIR}}/run-NN/manifest.md`. Save its report verbatim. Audit it: spot-check 5 manifest rows against the code at Y, and confirm every CHANGED and GONE cite in the report has a row.
 
 ## GATE G1: the manifest
 
@@ -50,15 +50,15 @@ Show the owner the manifest and the planner's verdict, **update or rebuild**. Ro
 
 ## Step 3: ledgers and GAPS
 
-1. Send `07-test-runner.md` (mode A) on `{{NEW_SNAPSHOT_DIR}}`. The numbers table needs fresh counts. Re-run one claimed result yourself.
-2. Copy each ledger and `GAPS.md` to `run-NN/controls/` before anything edits it.
-3. Send `10-update-ledger-worker.md` once per ledger: L1 and L2 together in one worker, L3, then L4 (it reads the others). One more worker (mode "GAPS" in `10`) updates `GAPS.md` from the manifest and the workers' gap lists, and updates the numbers table with the fresh counts from item 1 above; tell it which ledger holds the numbers table.
-4. Send `04-ledger-verifier.md` in delta mode, once per ledger and once for `GAPS.md`. (This is one delta verifier per ledger, not one for the whole course: each sees only its own diff, so each stays small.) Diff each file against its control; re-check 4 fixes yourself in the code at Y.
-5. Run `reanchor_cites.py ... --write` on the ledgers and `GAPS.md`. It moves only the MOVED cites. Run it once per file: after it, the file carries Y line numbers, and a second `--write` with the same `--pair` would shift them again.
+1. Re-anchor first, once: run `reanchor_cites.py <every ledger, page and GAPS.md> --pair ... --write` with the same pairs as the dry run. It moves only the MOVED cites. Do this before any worker starts, and only once per file: after it, the file carries Y line numbers, and a second `--write` with the same `--pair` (or a run after workers have written Y cites) would shift them again. CHANGED, GONE and BIND cites keep their old numbers; the manifest rows fix those.
+2. Copy each ledger, each page and `GAPS.md` to `run-NN/controls/` now, after the re-anchor and before anything else edits them, so a control diff shows only the manifest's edits.
+3. Send `07-test-runner.md` (mode A) on `{{NEW_SNAPSHOT_DIR}}`. The numbers table needs fresh counts. Re-run one claimed result yourself.
+4. Send `10-update-ledger-worker.md` once per ledger: L1 and L2 together in one worker, L3, then L4 (it reads the others). One more worker (mode "GAPS" in `10`) updates `GAPS.md` from the manifest and the workers' gap lists, and updates the numbers table with the fresh counts from item 3 above; tell it which ledger holds the numbers table.
+5. Send `04-ledger-verifier.md` in delta mode, once per ledger and once for `GAPS.md`. (This is one delta verifier per ledger, not one for the whole course: each sees only its own diff, so each stays small.) Diff each file against its control; re-check 4 fixes yourself in the code at Y.
 
 ## Step 4: pages
 
-First run `reanchor_cites.py <the pages> --pair ... --write` with the same pairs as before, once, so chip numbers on untouched sections already sit at Y before any worker starts. Then send `11-update-page-worker.md` once per touched page. Pilot page first.
+The pages were re-anchored in Step 3, so chips on untouched sections already sit at Y. Send `11-update-page-worker.md` once per touched page, and to any page with a CHANGED or GONE chip in the manifest. Pilot page first.
 
 ## GATE G2: the pilot page
 
@@ -71,7 +71,8 @@ All must pass, each run by you:
 - `check_cites.py` at Y on every ledger and on `GAPS.md`; on every page with `--ledger`.
 - `check_drift.py` per page; `reveal_test.sh` per page (`answers=N stillHidden=0`).
 - Stale-term grep over every course file for the old terms the manifest lists. Each hit is fixed or explained.
-- A fresh dry run of `reanchor_cites.py` with `--pair {{NEW_SNAPSHOT_DIR}}/<repo>={{NEW_SNAPSHOT_DIR}}/<repo>` (the files now carry Y numbers) shows no GONE, and every CHANGED entry is explained in the run log. BIND entries are old shorthand cites the script never rewrites: each one on a line a worker touched must be gone (workers expand them), and the rest are listed in the run log with their guessed file, not forced to zero.
+- CHANGED and GONE reconciled: walk the CHANGED and GONE lists in `run-NN/reanchor.json`. Each has a manifest row, and at each location the file now cites a Y line a worker opened. A CHANGED cite that still shows its X number is a failure. No later dry run can catch it: a `NEW=NEW` run maps every line onto itself, and `check_cites.py` only checks that a line exists.
+- A fresh dry run of `reanchor_cites.py` with `--pair {{NEW_SNAPSHOT_DIR}}/<repo>={{NEW_SNAPSHOT_DIR}}/<repo>` shows no GONE (every cited file exists at Y). BIND entries are old shorthand cites the script never rewrites: each one on a line a worker touched must be gone (workers expand them), and the rest are listed in the run log with their guessed file, not forced to zero.
 - Untouched text: diff each file against its control. Only manifest locations and moved cite numbers (ledgers and `GAPS.md` included) may differ.
 
 ## Versioning

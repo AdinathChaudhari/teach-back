@@ -18,8 +18,9 @@ import os
 import re
 
 EXT = r"(?:jsonl|json|toml|yaml|yml|mjs|md|py|sh|ts|js)"
-# First character is never "-" or "/", so `a.py:2-b.py:3` and `a.py:1/b.py:2` read as two cites.
-_PATH = r"[A-Za-z0-9_.][A-Za-z0-9_./-]*\." + EXT
+# The first character is never "-", and a leading "/" (an absolute path) only counts at the
+# start of a token, so `a.py:2-b.py:3` and `a.py:1/b.py:2` read as two cites each.
+_PATH = r"(?:(?<![\w.:/-])/)?[A-Za-z0-9_.][A-Za-z0-9_./-]*\." + EXT
 
 # Full citation: path:line or path:line-line. Groups: path, first, last.
 CITE = re.compile(r"(" + _PATH + r"):(\d+)(?:-(\d+))?")
@@ -36,7 +37,7 @@ SCAN = re.compile(
 )
 
 
-def find_file(path, roots):
+def find_file(path, roots, allow_outside=False):
     """Resolve a cited path against roots, in order.
 
     Returns (found, root, bare):
@@ -45,9 +46,11 @@ def find_file(path, roots):
         bare   True when `path` has no folder and was matched by its unique
                basename anywhere under the roots; False for a direct match
     A bare name that matches two or more files is not found.
+    With allow_outside=False (re-anchoring) an absolute path or a `..` path that
+    climbs out of the roots is never found. check_cites.py passes True, so a cite
+    to an existing absolute path still resolves, as it always has.
     """
-    # A cite never leaves the roots: no absolute path, no `..` climbing out.
-    if os.path.isabs(path) or os.path.normpath(path).split(os.sep)[0] == "..":
+    if not allow_outside and (os.path.isabs(path) or os.path.normpath(path).split(os.sep)[0] == ".."):
         return None, None, False
     for root in roots:
         p = os.path.join(root, path)

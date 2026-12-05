@@ -69,7 +69,7 @@ def main(argv=None):
     bad = 0
     for path, a, b in cites:
         end = int(b or a)
-        found, _, bare = find_file(path, roots)
+        found, _, bare = find_file(path, roots, allow_outside=True)
         if bare:
             rel = os.path.relpath(found, roots[0])
             print(f"BARE (resolves to {rel}) {path}:{a}")

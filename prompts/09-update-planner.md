@@ -27,7 +27,7 @@ One row per behaviour change (not per file). Columns:
 | Old terms | Words a stale grep must find afterwards |
 | Placement | Where the new topic lives, by the level tests (see weaving rules) |
 
-Every CHANGED and GONE cite in the report needs a row or a one-line reason it is harmless.
+Every CHANGED and GONE cite in the report needs a row. If the claim is still true at Y, the row says so (type `re-cite`) and gives the Y line to cite. The cite must still change: the re-anchor script leaves a CHANGED cite on its old number. A GONE cite gets the file it moved to, or the claim is removed.
 
 ### 2. Hunt for claims that went false while their cite did not move
 

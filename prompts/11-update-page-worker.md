@@ -15,7 +15,7 @@ Page: `{{PAGE}}`. Updated ledger: `{{LEDGER}}`. Manifest: `{{OUT_DIR}}/run-NN/ma
 
 - Copy the page to `{{OUT_DIR}}/run-NN/controls/` first, if it is not there yet.
 - Find the touched sections from the manifest. Rewrite each touched `<section>` whole, from the updated ledger, in the page's voice. Also update the previous section's closing question, the rail entry, the minutes, the progress line and the answer key entry where the change reaches them.
-- Every untouched section stays byte-identical. The one exception is chip line numbers: the manager already ran `reanchor_cites.py --write` on the page before you started, so untouched chips sit at Y numbers. Do not run it yourself.
+- Every untouched section stays byte-identical. The one exception is chip line numbers: the manager already ran `reanchor_cites.py --write` on the page before you started, so untouched chips sit at Y numbers. Do not run it yourself. Rows of type `re-cite` that name a chip in an untouched section change only that chip's line number.
 - Section ids stay stable: saved reader progress is keyed by them.
 - Every rewritten answer card gets a NEW `data-card` id (for example `s3p` becomes `s3p2`), so a stale saved answer never shows against new text. Keep the old id on cards you did not rewrite.
 - Facts and chips: only facts in the ledger, with the same `path:line` text in `<code class="src">` chips, full paths only.

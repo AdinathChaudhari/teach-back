@@ -106,7 +106,7 @@ Code moves on. A course built on one commit goes stale: lines shift, a function 
 
 **Six steps.** Start from [`prompts/08-update-kickoff.md`](prompts/08-update-kickoff.md).
 
-1. **Freeze both commits and run the script.** Archive the old course, freeze the new code the same way as the first time, then run `scripts/reanchor_cites.py`. It sorts every citation into SAME, MOVED, CHANGED, GONE, OUTSIDE or BIND, and rewrites the MOVED ones by itself. It maps lines with a diff, never by searching for text, so a repeated line cannot land in the wrong place.
+1. **Freeze both commits and run the script.** Archive the old course, freeze the new code the same way as the first time, then run `scripts/reanchor_cites.py`. It sorts every citation into SAME, MOVED, CHANGED, GONE, OUTSIDE or BIND. After Gate 1 it rewrites the MOVED ones by itself, once, before any worker edits the course. It maps lines with a diff, never by searching for text, so a repeated line cannot land in the wrong place.
 2. **Plan.** One strong-model pass reads the diff, the changelog, the script report and the pages. It writes a manifest: each change, every place it lands, voice notes, and a list of claims that are now stale.
 3. **Gate 1: you approve the manifest.**
 4. **Update the ledgers and `GAPS.md`.** Mid-model workers apply the manifest. One verifier opens every changed or new claim in the new code.
@@ -132,7 +132,7 @@ GONE (0)
 BIND (0)
 ```
 
-Ten citations only moved, so adding `--write` would renumber them. One cite points at a line that was edited, so a worker re-reads that claim against the new code. The script exits with code 2 while anything is CHANGED, GONE or BIND. `--write` is a once-per-file step: afterwards re-check with `--pair NEW=NEW`.
+Ten citations only moved, so adding `--write` would renumber them. One cite points at a line that was edited, so a worker re-reads that claim against the new code. The script exits with code 2 while anything is CHANGED, GONE or BIND. `--write` is a once-per-file step, run before anyone edits the course. A CHANGED cite keeps its old number until a worker opens the new code and re-cites it.
 
 ## Requirements
 

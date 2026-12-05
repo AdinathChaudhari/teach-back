@@ -8,12 +8,12 @@ Ledger: `{{LEDGER}}`. Levels you own: `{{LEVELS}}`. Manifest: `{{OUT_DIR}}/run-N
 
 1. Copy the ledger to `{{OUT_DIR}}/run-NN/controls/` if it is not there yet. Do not touch the copy again.
 2. Read the manifest: the weaving rules and every row that lists a location in your ledger.
-3. Apply each row. Edit only the locations the rows name. Every other byte stays identical, including its line numbers (the re-anchor script moves those later). Section numbers never change; new sections take suffixes such as 11b.
+3. Apply each row. Edit only the locations the rows name. Every other byte stays identical. The manager already ran the re-anchor script, so moved cites sit at Y numbers; do not run it yourself. Rows of type `re-cite` change only the cite's line number at that location, after you open the Y line and confirm it still supports the claim. Section numbers never change; new sections take suffixes such as 11b.
 4. Every new or changed claim cites the code at Y with a full repo-relative path. Open the file at that line first. If you cannot confirm it, do not write it; report a GAPS entry.
 5. If your edit touches a shorthand cite (a bare colon and number), expand it to a full path. Take the file from the nearest full cite before it, and confirm it in the code.
 6. Follow the weaving rules for your level. Levels 1 and 2: present tense, rewrite in place. Level 3: keep the history, add the "then this changed" beat. Level 4: answers state the present; "what changed since" only as a follow-up.
 7. Keep the 5 self-check questions. If a row changes a fact an answer states, fix that answer in its `<details>` block.
-8. Run `python3 {{TEACHBACK}}/scripts/check_cites.py {{LEDGER}} --root {{NEW_SNAPSHOT_DIR}}/<repo> [--root ...]`. Cites you did not touch still carry X line numbers until the re-anchor step, so list those separately from the ones you wrote. Every cite you wrote must pass. Wait for every command to finish.
+8. Run `python3 {{TEACHBACK}}/scripts/check_cites.py {{LEDGER}} --root {{NEW_SNAPSHOT_DIR}}/<repo> [--root ...]`. Every cite must pass. Wait for every command to finish.
 
 ## GAPS mode
 
