@@ -30,11 +30,27 @@ CITE = re.compile(r"(" + _PATH + r"):(\d+)(?:-(\d+))?")
 # word character or a colon (so `::1` and `:100:` are not shorthand).
 SHORT = re.compile(r"(?<![\w.:])`?:(\d+)(?:-(\d+))?(?![\w:])")
 
-# Both in one pass. Named groups: path, a, b for a full cite; s, t for shorthand.
+# A comma list after a full cite, `a.py:12,40-42` or `a.py:12, 40`: more lines of the same file.
+# A list item is a number or range that is not followed by a word, so "a.py:12, 14 tests" keeps
+# only `a.py:12` (the 14 is prose).
+_ITEM = r",\s?\d+(?:-\d+)?(?![\w.-]|\s+[A-Za-z])"
+LIST = re.compile(r"\s?(\d+)(?:-(\d+))?")
+
+# Both in one pass. Named groups: path, a, b, list for a full cite; s, t for shorthand.
 SCAN = re.compile(
-    r"(?P<path>" + _PATH + r"):(?P<a>\d+)(?:-(?P<b>\d+))?"
+    r"(?P<path>" + _PATH + r"):(?P<a>\d+)(?:-(?P<b>\d+))?(?P<list>(?:" + _ITEM + r")*)"
     r"|(?<![\w.:])`?:(?P<s>\d+)(?:-(?P<t>\d+))?(?![\w:])"
 )
+
+
+def list_items(tail):
+    """Split a SCAN `list` group (",952, 970-972") into [(" 952"-style text, a, b), ...]."""
+    out = []
+    for part in tail.split(",")[1:]:
+        m = LIST.fullmatch(part)
+        if m:
+            out.append((part, m.group(1), m.group(2)))
+    return out
 
 
 def find_file(path, roots, allow_outside=False):

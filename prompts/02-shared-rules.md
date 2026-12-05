@@ -12,7 +12,7 @@ Project: a study course that teaches the reader their own product, `{{PRODUCT}}`
 
 1. **Cite everything.** Every factual claim cites `path:line`, repo-relative to the snapshot (for example `src/app/store.py:42`), or a log path with a line. Open the file and confirm the line before you cite it. If you cannot confirm, do not write the claim; put it in your GAPS entries.
 2. **Code beats docs.** Where docs disagree with code, teach the code and note the disagreement.
-3. **Era tags.** Every number and every default carries its era: `E1`, `E2`, ... as defined in the plan. Only the newest era describes what ships now. Old numbers stay, tagged, as history.
+3. **Era tags.** Every number and every default carries an era tag: `E1`, `E2`, ... as defined in the plan. A tag names the era that set the value. A value still ships unless a later tag replaces it, so an update re-tags only what it changed. A replaced value stays, tagged, as history.
 4. **Privacy.** Anything from work-only docs, employer or client names, internal numbers, or test data tied to private repos gets a `[PRIVATE-ONLY]` tag. Never write a teammate's or third party's name. The pitch and anything meant to be said aloud must be public-safe.
 5. **Plain words.** Short sentences. No idioms. No hedging words. No em dashes. No "not X but Y". Use headers so the reader can skim back. Tables and small ASCII diagrams are welcome.
 6. **Five self-checks.** End with exactly 5 self-check questions. Hide each answer: `<details><summary>Answer</summary>...</details>`.

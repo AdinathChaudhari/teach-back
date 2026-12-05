@@ -326,7 +326,8 @@ class FixTests(unittest.TestCase):
             code = check_cites.main([md, "--root", fx.dir])
         self.assertNotIn("MISSING  " + target.lstrip("/"), out.getvalue())
         self.assertNotIn(f"MISSING  {target}", out.getvalue())
-        paths = [m[0] for m in check_cites.CITE.findall(open(md).read())]
+        import citelib
+        paths = [m[0] for m in citelib.CITE.findall(open(md).read())]
         self.assertEqual(paths, [target, "a.py", "b.py"])
 
     def test_dotdot_cite_cannot_escape_roots(self):
@@ -362,3 +363,72 @@ class FixTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ListAndRepeatTests(unittest.TestCase):
+    """Comma-list cites and short repeated blocks (found on real course updates)."""
+
+    def test_comma_list_every_number_is_classified(self):
+        fx = Fixture(self)
+        fx.code("src/m.py", OLD, SHIFTED)
+        md = fx.course("c.md", "see (src/m.py:1,3,5-6) and src/m.py:1,5-6 here\n")
+        code, cites, _ = fx.classes(md)
+        self.assertEqual([(c[1], c[2]) for c in cites],
+                         [("MOVED", "3"), ("MOVED", "5"), ("MOVED", "7-8"), ("MOVED", "3")])
+        # "5-6 here": a range followed by prose is not taken, and never half-taken as "5"
+
+    def test_comma_list_rewritten_in_place_spacing_kept(self):
+        fx = Fixture(self)
+        fx.code("src/m.py", OLD, SHIFTED)
+        md = fx.course("c.md", "(src/m.py:1, 3,5)\n")
+        fx.run([md], "--write")
+        self.assertEqual(fx.read(md), "(src/m.py:3, 5,7)\n")
+
+    def test_comma_list_changed_item_left_alone(self):
+        fx = Fixture(self)
+        fx.code("src/m.py", OLD, lines("x", "a", "b", "C", "d", "e", "f"))
+        md = fx.course("c.md", "src/m.py:1,3\n")
+        code, cites, _ = fx.classes(md)
+        self.assertEqual([c[1] for c in cites], ["MOVED", "CHANGED"])
+        fx.run([md], "--write")
+        self.assertEqual(fx.read(md), "src/m.py:2,3\n")
+        self.assertEqual(code, 2)
+
+    def test_number_followed_by_prose_is_not_a_list_item(self):
+        fx = Fixture(self)
+        fx.code("src/m.py", OLD, SHIFTED)
+        md = fx.course("c.md", "src/m.py:1, 4 tests pass\n")
+        code, cites, _ = fx.classes(md)
+        self.assertEqual(len(cites), 1)
+        fx.run([md], "--write")
+        self.assertEqual(fx.read(md), "src/m.py:3, 4 tests pass\n")
+
+    def test_lone_repeated_line_is_not_moved_to_another_copy(self):
+        # old: a unique line, then `try:`; new: the unique line is gone and `try:` appears far away
+        old = lines("alpha", "try:", "beta", "gamma")
+        new = lines("one", "two", "try:", "three", "try:", "four")
+        fx = Fixture(self)
+        fx.code("src/r.py", old, new)
+        md = fx.course("c.md", "src/r.py:2\n")
+        code, cites, _ = fx.classes(md)
+        self.assertEqual(cites[0][1], "CHANGED")
+
+    def test_short_block_of_unique_lines_still_maps(self):
+        old = lines("alpha", "unique_call()", "beta")
+        new = lines("new0", "unique_call()", "new2")
+        fx = Fixture(self)
+        fx.code("src/u.py", old, new)
+        md = fx.course("c.md", "src/u.py:2\n")
+        code, cites, _ = fx.classes(md)
+        self.assertEqual(cites[0][1], "SAME")
+
+    def test_check_cites_checks_every_list_number(self):
+        import check_cites
+        fx = Fixture(self)
+        fx.code("src/m.py", OLD)
+        md = fx.course("c.md", "src/m.py:1,99\n")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = check_cites.main([md, "--root", fx.old])
+        self.assertIn("OUT-OF-RANGE src/m.py:99-99", out.getvalue())
+        self.assertEqual(code, 1)
